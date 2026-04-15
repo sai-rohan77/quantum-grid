@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="neon">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>QUANTUM GRID — AI Strategy Game</title>
+<meta name="description" content="Futuristic AI-powered multiplayer strategy game. Beat the Minimax AI, compete globally, unlock characters & climb the leaderboard."/>
+<meta name="theme-color" content="#06070e"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<!-- ══ LOADING SCREEN ══ -->
+<div id="loadingScreen">
+  <div class="load-logo">⚛</div>
+  <div class="load-title">QUANTUM GRID</div>
+  <div class="load-bar-wrap"><div class="load-bar" id="loadBar"></div></div>
+  <div class="load-status" id="loadStatus">INITIALIZING SYSTEMS...</div>
+</div>
+
+<!-- ══ START MENU ══ -->
+<div id="startMenu">
+  <div class="start-bg-glow"></div>
+  <div class="start-content">
+    <div class="start-logo">⚛</div>
+    <div class="start-title">QUANTUM GRID</div>
+    <div class="start-subtitle">// AI STRATEGY GAME — EVOLVED //</div>
+    <div class="start-divider"></div>
+    <div class="start-buttons">
+      <button class="start-btn start-btn-play" id="startPlayBtn" onclick="startGameFromMenu()">▶ START GAME</button>
+      <button class="start-btn start-btn-settings" onclick="openSettingsFromMenu()">⚙ SETTINGS</button>
+      <button class="start-btn start-btn-exit" onclick="showExitConfirm()">✕ EXIT</button>
+    </div>
+    <div class="start-version">V2.0 · GLASSMORPHISM EDITION</div>
+  </div>
+</div>
+
+<!-- ══ EXIT CONFIRMATION ══ -->
+<div id="exitConfirm">
+  <div class="exit-modal">
+    <div class="exit-icon">⚠</div>
+    <div class="exit-title">DISCONNECT?</div>
+    <div class="exit-text">ARE YOU SURE YOU WANT TO LEAVE THE QUANTUM GRID?</div>
+    <div class="exit-buttons">
+      <button class="exit-btn exit-btn-cancel" onclick="hideExitConfirm()">← STAY</button>
+      <button class="exit-btn exit-btn-confirm" onclick="confirmExit()">✕ EXIT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EXIT FAREWELL ══ -->
+<div class="exit-farewell" id="exitFarewell">
+  <div class="farewell-content">
+    <div class="farewell-icon">⚛</div>
+    <div class="farewell-text">LINK SEVERED</div>
+    <div class="farewell-sub">// YOU MAY CLOSE THIS TAB //</div>
+  </div>
+</div>
+
+<!-- ══ STARS BG ══ -->
+<canvas id="stars"></canvas>
+<canvas id="fx"></canvas>
+<div class="scanlines"></div>
+<div class="tooltip" id="tooltip"></div>
+
+<!-- ══════════════ CHARACTER SELECT ══════════════ -->
+<div id="charSelect" class="overlay" style="display:none">
+  <div class="overlay-content">
+    <div class="cs-eyebrow">▸ IDENTITY PROTOCOL</div>
+    <div class="cs-title">⚔ CHOOSE YOUR WARRIOR</div>
+    <div class="cs-sub">// YOUR IDENTITY. YOUR POWER. YOUR LEGEND //</div>
+    <div class="cs-chars" id="csChars"></div>
+    <div class="cs-footer">
+      <div class="xp-preview" id="xpPreview"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MULTIPLAYER LOBBY ══════════════ -->
+<div id="mpLobby" class="overlay" style="display:none">
+  <div class="overlay-content mp-content">
+    <div class="cs-eyebrow">▸ QUANTUM LINK</div>
+    <div class="cs-title">⚡ MULTIPLAYER</div>
+    <div class="cs-sub">// REAL-TIME BATTLE SYSTEM //</div>
+    <div class="mp-tabs">
+      <div class="mp-tab active" id="mpTabCreate" onclick="mpShowTab('create')">CREATE ROOM</div>
+      <div class="mp-tab" id="mpTabJoin" onclick="mpShowTab('join')">JOIN ROOM</div>
+      <div class="mp-tab" id="mpTabLocal" onclick="mpShowTab('local')">LOCAL 2P</div>
+    </div>
+
+    <div id="mpPanelCreate" class="mp-panel active">
+      <div class="mp-desc">Share the room code with your opponent. They join using that code.</div>
+      <div id="mpFirebaseTag" style="font-family:'Share Tech Mono',monospace;font-size:0.52rem;letter-spacing:2px;color:var(--muted);text-align:center;padding:4px 0">⏳ CONNECTING TO FIREBASE...</div>
+      <button class="mp-btn mp-btn-primary" id="mpCreateBtn" onclick="mpCreateRoom()">⚡ GENERATE ROOM</button>
+      <div class="mp-room-display" id="mpRoomDisplay" style="display:none">
+        <div class="mp-room-label">YOUR ROOM CODE</div>
+        <div class="mp-room-code" id="mpRoomCode">------</div>
+        <div class="mp-room-status" id="mpRoomStatus">Waiting for opponent...</div>
+        <div class="mp-room-copy" onclick="mpCopyCode()">📋 COPY CODE</div>
+      </div>
+    </div>
+
+    <div id="mpPanelJoin" class="mp-panel" style="display:none">
+      <div class="mp-desc">Enter the 6-character room code from your opponent.</div>
+      <input class="mp-input" id="mpCodeInput" placeholder="ENTER CODE..." maxlength="6" autocomplete="off" oninput="this.value=this.value.toUpperCase()"/>
+      <button class="mp-btn mp-btn-primary" onclick="mpJoinRoom()">⚡ JOIN BATTLE</button>
+      <div class="mp-join-status" id="mpJoinStatus"></div>
+    </div>
+
+    <div id="mpPanelLocal" class="mp-panel" style="display:none">
+      <div class="mp-desc">Pass the device between turns. Both players on same screen.</div>
+      <div class="mp-local-names">
+        <div class="mp-name-row">
+          <span class="mp-name-label" style="color:var(--p1)">PLAYER 1</span>
+          <input class="mp-input" id="mp2p1Name" placeholder="P1 NAME..." maxlength="12" value="PLAYER 1"/>
+        </div>
+        <div class="mp-name-row">
+          <span class="mp-name-label" style="color:var(--p2)">PLAYER 2</span>
+          <input class="mp-input" id="mp2p2Name" placeholder="P2 NAME..." maxlength="12" value="PLAYER 2"/>
+        </div>
+      </div>
+      <button class="mp-btn mp-btn-primary" onclick="startLocal2P()">⚡ START LOCAL BATTLE</button>
+    </div>
+
+    <button class="mp-btn mp-btn-back" onclick="closeMpLobby()">← BACK</button>
+  </div>
+</div>
+
+<!-- ══════════════ LEADERBOARD ══════════════ -->
+<div id="lbOverlay" class="overlay" style="display:none">
+  <div class="overlay-content lb-content">
+    <div class="cs-eyebrow">▸ GLOBAL RANKINGS</div>
+    <div class="cs-title">🏆 HALL OF LEGENDS</div>
+    <div class="cs-sub">// QUANTUM GRID GLOBAL LEADERBOARD //</div>
+
+    <div class="lb-name-row">
+      <input class="lb-name-input" id="lbNameInput" placeholder="YOUR CALLSIGN..." maxlength="16" autocomplete="off"/>
+      <button class="lb-save-btn" onclick="lbManualSave()">⚡ UPDATE</button>
+    </div>
+
+    <div class="lb-stats-row" id="lbStatsRow">
+      <div class="lb-stat-box"><div class="lb-stat-val" id="lbTotalPlayers">0</div><div class="lb-stat-lbl">Players</div></div>
+      <div class="lb-stat-box"><div class="lb-stat-val" id="lbTotalGames">0</div><div class="lb-stat-lbl">Total Games</div></div>
+      <div class="lb-stat-box"><div class="lb-stat-val" id="lbTopWR">0%</div><div class="lb-stat-lbl">Top Win Rate</div></div>
+      <div class="lb-stat-box"><div class="lb-stat-val" id="lbTopStreak">0</div><div class="lb-stat-lbl">Top Streak</div></div>
+    </div>
+
+    <div class="lb-filters">
+      <div class="lb-filter active" id="lbf-all" onclick="setLBFilter('all')">ALL</div>
+      <div class="lb-filter" id="lbf-wins" onclick="setLBFilter('wins')">MOST WINS</div>
+      <div class="lb-filter" id="lbf-wr" onclick="setLBFilter('wr')">WIN RATE</div>
+      <div class="lb-filter" id="lbf-streak" onclick="setLBFilter('streak')">STREAK</div>
+      <div class="lb-filter" id="lbf-hard" onclick="setLBFilter('hard')">HARD ONLY</div>
+    </div>
+
+    <div class="lb-table-wrap">
+      <div class="lb-table-head">
+        <div class="lb-th">#</div>
+        <div class="lb-th" style="text-align:left">PLAYER</div>
+        <div class="lb-th">LVL</div>
+        <div class="lb-th">WINS</div>
+        <div class="lb-th">LOSS</div>
+        <div class="lb-th">DRAW</div>
+        <div class="lb-th">WIN%</div>
+        <div class="lb-th">STREAK</div>
+      </div>
+      <div class="lb-rows" id="lbRows"><div class="lb-empty">LOADING...</div></div>
+    </div>
+
+    <div class="lb-actions">
+      <button class="lb-action-btn lb-close" onclick="closeLB()">✕ BACK TO GAME</button>
+      <button class="lb-action-btn lb-clear" onclick="clearLB()">🗑 CLEAR MY DATA</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SETTINGS PANEL ══════════════ -->
+<div id="settingsOverlay" class="overlay" style="display:none">
+  <div class="overlay-content settings-content">
+    <div class="cs-eyebrow">▸ SYSTEM CONFIG</div>
+    <div class="cs-title">⚙ SETTINGS</div>
+
+    <div class="settings-grid">
+      <!-- Theme -->
+      <div class="settings-section">
+        <div class="settings-label">🎨 THEME</div>
+        <div class="theme-pills">
+          <div class="theme-pill active" id="theme-neon" onclick="setTheme('neon')">NEON</div>
+          <div class="theme-pill" id="theme-dark" onclick="setTheme('dark')">DARK</div>
+          <div class="theme-pill" id="theme-minimal" onclick="setTheme('minimal')">MINIMAL</div>
+        </div>
+      </div>
+
+      <!-- Sound -->
+      <div class="settings-section">
+        <div class="settings-label">🔊 AUDIO</div>
+        <div class="settings-toggles">
+          <div class="settings-row">
+            <span>Sound Effects</span>
+            <div class="toggle" id="toggleSFX" onclick="toggleSetting('sfx')" data-on="true"></div>
+          </div>
+          <div class="settings-row">
+            <span>Background Music</span>
+            <div class="toggle" id="toggleBGM" onclick="toggleSetting('bgm')" data-on="false"></div>
+          </div>
+          <div class="settings-row">
+            <span>Timer Alerts</span>
+            <div class="toggle" id="toggleTimerAlert" onclick="toggleSetting('timerAlert')" data-on="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div class="settings-section">
+        <div class="settings-label">⏱ TIMER</div>
+        <div class="settings-toggles">
+          <div class="settings-row">
+            <span>Enable Timer</span>
+            <div class="toggle" id="toggleTimer" onclick="toggleSetting('timer')" data-on="false"></div>
+          </div>
+          <div class="settings-row">
+            <span>Move Time (sec)</span>
+            <div class="settings-stepper">
+              <button onclick="adjustTimer(-5)">−</button>
+              <span id="timerValDisplay">10</span>
+              <button onclick="adjustTimer(5)">+</button>
+            </div>
+          </div>
+          <div class="settings-row">
+            <span>Auto-skip on timeout</span>
+            <div class="toggle" id="toggleAutoSkip" onclick="toggleSetting('autoSkip')" data-on="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animations -->
+      <div class="settings-section">
+        <div class="settings-label">✨ VISUALS</div>
+        <div class="settings-toggles">
+          <div class="settings-row">
+            <span>Particles</span>
+            <div class="toggle" id="toggleParticles" onclick="toggleSetting('particles')" data-on="true"></div>
+          </div>
+          <div class="settings-row">
+            <span>Animations</span>
+            <div class="toggle" id="toggleAnimations" onclick="toggleSetting('animations')" data-on="true"></div>
+          </div>
+          <div class="settings-row">
+            <span>Performance Mode</span>
+            <div class="toggle" id="togglePerfMode" onclick="toggleSetting('perfMode')" data-on="false"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game -->
+      <div class="settings-section">
+        <div class="settings-label">🎮 GAME</div>
+        <div class="settings-toggles">
+          <div class="settings-row">
+            <span>AI Coach Mode</span>
+            <div class="toggle" id="toggleCoach" onclick="toggleSetting('coach')" data-on="false"></div>
+          </div>
+          <div class="settings-row">
+            <span>Show AI Thinking</span>
+            <div class="toggle" id="toggleAIDelay" onclick="toggleSetting('aiDelay')" data-on="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="mp-btn mp-btn-back" onclick="closeSettings()">← APPLY & CLOSE</button>
+  </div>
+</div>
+
+<!-- ══════════════ WIN OVERLAY ══════════════ -->
+<div id="winOverlay" class="overlay" style="display:none">
+  <div class="win-content">
+    <div class="win-particles" id="winParticles"></div>
+    <div class="win-banner" id="winBanner">VICTORY</div>
+    <div class="win-sub" id="winSub"></div>
+    <div class="win-stat" id="winStat"></div>
+
+    <div class="win-xp-section" id="winXpSection">
+      <div class="win-xp-gained" id="winXpGained"></div>
+      <div class="xp-bar-wrap">
+        <div class="xp-bar-fill" id="winXpBar"></div>
+      </div>
+      <div class="win-level-info" id="winLevelInfo"></div>
+    </div>
+
+    <div class="win-name-section" id="winNameSection">
+      <div class="win-name-label">▸ SAVE YOUR SCORE</div>
+      <input class="win-name-input" id="winNameInput" placeholder="ENTER YOUR NAME..." maxlength="16" autocomplete="off"/>
+      <button class="win-submit-btn" onclick="saveToLeaderboard()">⚡ SAVE & CONTINUE</button>
+    </div>
+
+    <div class="win-btns">
+      <button class="win-btn win-btn-play" onclick="closeWin()">⟳ PLAY AGAIN</button>
+      <button class="win-btn win-btn-lb" onclick="closeWin();openLB()">🏆 LEADERBOARD</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ LEVEL UP OVERLAY ══════════════ -->
+<div id="levelUpOverlay" style="display:none" class="levelup-overlay">
+  <div class="levelup-content">
+    <div class="levelup-glow"></div>
+    <div class="levelup-label">LEVEL UP!</div>
+    <div class="levelup-tier" id="levelUpTier"></div>
+    <div class="levelup-unlock" id="levelUpUnlock"></div>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN GAME SCREEN ══════════════ -->
+<div class="wrap" id="gameWrap" style="display:none">
+
+  <!-- Header -->
+  <header class="game-header">
+    <div class="gh-left">
+      <div class="gh-eyebrow">▸ minimax · alpha-beta · 7 power cards</div>
+      <h1 class="gh-title">QUANTUM GRID</h1>
+      <div class="gh-sub">// TIC TAC TOE — EVOLVED //</div>
+    </div>
+    <div class="gh-right">
+      <div class="xp-badge" id="headerXPBadge">
+        <div class="xp-tier-icon" id="headerTierIcon">🥉</div>
+        <div class="xp-info">
+          <div class="xp-level-label" id="headerLevel">BRONZE LV.1</div>
+          <div class="xp-bar-wrap header-xp-bar">
+            <div class="xp-bar-fill" id="headerXPBar" style="width:0%"></div>
+          </div>
+          <div class="xp-label" id="headerXP">0 XP</div>
+        </div>
+      </div>
+      <div class="header-btns">
+        <button class="icon-btn" id="btnSettings" onclick="openSettings()" title="Settings">⚙</button>
+        <button class="icon-btn" id="btnAudio" onclick="toggleAudioMaster()" title="Sound">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mode + AI Selector Row -->
+  <div class="mode-row">
+    <div class="mode-pills">
+      <div class="mode-pill active" id="mode-classic" onclick="setMode('classic')">CLASSIC</div>
+      <div class="mode-pill" id="mode-timeattack" onclick="setMode('timeattack')">TIME ATTACK</div>
+      <div class="mode-pill" id="mode-blitz" onclick="setMode('blitz')">BLITZ</div>
+      <div class="mode-pill" id="mode-survival" onclick="setMode('survival')">SURVIVAL</div>
+      <div class="mode-pill" id="mode-4x4" onclick="setMode('4x4')">4×4 GRID</div>
+    </div>
+  </div>
+
+  <!-- Players Bar -->
+  <div class="players-bar">
+    <div class="player-card p1 active" id="cardP1">
+      <div class="p-avatar" id="p1avatar">⚡</div>
+      <div class="p-info">
+        <div class="p-name" id="p1name">PLAYER</div>
+        <div class="p-score" id="sP1">0</div>
+        <div class="p-cards-left" id="p1cardsLeft">Cards: 2 left</div>
+      </div>
+      <div class="p-timer-wrap" id="p1TimerWrap" style="display:none">
+        <svg class="timer-ring" viewBox="0 0 36 36">
+          <circle class="timer-ring-bg" cx="18" cy="18" r="15.9"/>
+          <circle class="timer-ring-fill" id="p1TimerRing" cx="18" cy="18" r="15.9"/>
+        </svg>
+        <div class="timer-number" id="p1TimerNum">10</div>
+      </div>
+    </div>
+
+    <div class="vs-col">
+      <div class="vs-badge">VS</div>
+      <div class="draw-badge" id="drawBadge">0 DRAWS</div>
+      <div class="ai-personality" id="aiPersonalityBadge">🧠 ADAPTIVE</div>
+    </div>
+
+    <div class="player-card p2" id="cardP2">
+      <div class="p-info p2-info">
+        <div class="p-name" id="p2name">AI NEXUS</div>
+        <div class="p-score" id="sP2">0</div>
+        <div class="p-cards-left" id="p2cardsLeft">Cards: 2 left</div>
+      </div>
+      <div class="p-avatar" id="p2avatar">🤖</div>
+      <div class="p-timer-wrap" id="p2TimerWrap" style="display:none">
+        <svg class="timer-ring" viewBox="0 0 36 36">
+          <circle class="timer-ring-bg" cx="18" cy="18" r="15.9"/>
+          <circle class="timer-ring-fill" id="p2TimerRing" cx="18" cy="18" r="15.9"/>
+        </svg>
+        <div class="timer-number" id="p2TimerNum">10</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blitz Timer Bar -->
+  <div class="blitz-bar-section" id="blitzBarSection" style="display:none">
+    <div class="blitz-bar-wrap">
+      <div class="blitz-label" style="color:var(--p1)" id="blitzP1Time">60s</div>
+      <div class="blitz-track">
+        <div class="blitz-fill p1-fill" id="blitzP1Fill" style="width:50%"></div>
+        <div class="blitz-fill p2-fill" id="blitzP2Fill" style="width:50%;float:right"></div>
+      </div>
+      <div class="blitz-label" style="color:var(--p2)" id="blitzP2Time">60s</div>
+    </div>
+  </div>
+
+  <!-- Crowd Bar -->
+  <div class="crowd-section">
+    <div class="crowd-labels">
+      <span class="cl" id="p1crowdLabel">YOU</span>
+      <span>CROWD ENERGY</span>
+      <span class="cr" id="p2crowdLabel">AI NEXUS</span>
+    </div>
+    <div class="crowd-track">
+      <div class="crowd-fill" id="crowdFill" style="width:50%"></div>
+      <div class="crowd-mid"></div>
+      <div class="crowd-emoji" id="crowdEmoji" style="left:50%">⚡</div>
+    </div>
+    <div class="round-row-wrap">
+      <div class="round-label">ROUND</div>
+      <div class="round-pips" id="roundPips"></div>
+      <div class="round-label" id="roundNum">1/5</div>
+    </div>
+  </div>
+
+  <!-- Power Cards: Player -->
+  <div class="cards-section">
+    <div class="cards-label">⚡ YOUR POWER CARDS <span class="cards-sublabel" id="cardsSubLabel">Select a card then click a cell</span></div>
+    <div class="cards-row" id="cardsRow"></div>
+  </div>
+
+  <!-- AI Cards tracker -->
+  <div class="cards-section" style="margin-top:-6px">
+    <div class="cards-label" style="font-size:0.48rem">🤖 AI NEXUS CARDS REMAINING</div>
+    <div class="ai-cards-row" id="aiCardsRow"></div>
+  </div>
+
+  <!-- AI Personality Selector -->
+  <div class="ai-selector-row">
+    <div class="ai-selector-label">AI PERSONALITY</div>
+    <div class="ai-selector-pills">
+      <div class="ai-pill" id="ai-aggressive" onclick="setAIPersonality('aggressive')" title="Prioritizes winning moves">⚔ AGGRESSIVE</div>
+      <div class="ai-pill" id="ai-defensive" onclick="setAIPersonality('defensive')" title="Prioritizes blocking you">🛡 DEFENSIVE</div>
+      <div class="ai-pill active" id="ai-adaptive" onclick="setAIPersonality('adaptive')" title="Learns from your history">🧠 ADAPTIVE</div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="status-box">
+    <div class="status-text s-p1" id="statusText">INITIALIZING...</div>
+  </div>
+  <div class="scan-bar" id="scanBar"><div class="scan-fill"></div></div>
+
+  <!-- Board -->
+  <div class="board-wrap">
+    <canvas id="winCanvas"></canvas>
+    <div class="board" id="board"></div>
+  </div>
+
+  <!-- Difficulty -->
+  <div class="diff-row">
+    <div class="diff-pill active" id="dp-easy" onclick="setDiff('easy')">Easy</div>
+    <div class="diff-pill d-m" id="dp-med" onclick="setDiff('med')">Medium</div>
+    <div class="diff-pill d-h" id="dp-hard" onclick="setDiff('hard')">Unbeatable</div>
+  </div>
+
+  <!-- AI Coach Panel -->
+  <div class="coach-panel" id="coachPanel" style="display:none">
+    <div class="coach-head">
+      <span class="coach-title">🎓 AI COACH</span>
+      <span class="coach-badge">SUGGESTING BEST MOVE</span>
+    </div>
+    <div class="coach-body" id="coachBody">Analyzing board position...</div>
+    <div class="coach-move" id="coachMove"></div>
+  </div>
+
+  <!-- Minimax Panel -->
+  <div class="mm-panel">
+    <div class="mm-head">
+      <div class="mm-head-title">▸ Minimax Decision Engine</div>
+      <div class="mm-stats">
+        <div class="mm-stat nodes">nodes: <span id="mmNodes">0</span></div>
+        <div class="mm-stat depth">depth: <span id="mmDepth">—</span></div>
+        <div class="mm-stat score-stat">score: <span id="mmScore">—</span></div>
+      </div>
+    </div>
+    <div class="mm-body" id="mmBody"><div class="mm-row check" style="opacity:1">Awaiting computation...</div></div>
+  </div>
+
+  <!-- Survival Lives -->
+  <div class="survival-row" id="survivalRow" style="display:none">
+    <div class="survival-label">SURVIVAL LIVES</div>
+    <div class="survival-hearts" id="survivalHearts">❤❤❤</div>
+    <div class="survival-round" id="survivalRound">ROUND 1</div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="btn-row">
+    <button class="btn btn-new" onclick="newGame()">⟳ NEW GAME</button>
+    <button class="btn btn-char" onclick="showCharSelect()">🧬 CHARACTER</button>
+    <button class="btn btn-mp" onclick="openMpLobby()">⚡ MULTIPLAYER</button>
+    <button class="btn btn-lb" onclick="openLB()">🏆 BOARD</button>
+    <button class="btn btn-exit" onclick="returnToMenu()">⏻ EXIT</button>
+    <button class="btn btn-reset" onclick="resetAll()">✕ RESET</button>
+  </div>
+</div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-analytics-compat.js"></script>
+
+<!-- Game Modules -->
+<script src="audio.js"></script>
+<script src="timer.js"></script>
+<script src="progression.js"></script>
+<script src="ai.js"></script>
+<script src="multiplayer.js"></script>
+<script src="leaderboard.js"></script>
+<script src="game.js"></script>
+
+<script>
+// ── PREMIUM CURSOR INTERACTIONS ──
+document.addEventListener('DOMContentLoaded', () => {
+  // Cursor Glow Trail
+  const cursorGlow = document.createElement('div');
+  cursorGlow.className = 'cursor-glow';
+  document.body.appendChild(cursorGlow);
+
+  let mouseX = window.innerWidth / 2;
+  let mouseY = window.innerHeight / 2;
+  let glowX = mouseX;
+  let glowY = mouseY;
+
+  document.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+
+  function animateCursor() {
+    // Easing for smooth following
+    glowX += (mouseX - glowX) * 0.15;
+    glowY += (mouseY - glowY) * 0.15;
+    cursorGlow.style.left = glowX + 'px';
+    cursorGlow.style.top = glowY + 'px';
+    requestAnimationFrame(animateCursor);
+  }
+  animateCursor();
+
+  // Hide glow if perf mode is on or mouse leaves window
+  document.addEventListener('mouseleave', () => cursorGlow.style.opacity = '0');
+  document.addEventListener('mouseenter', () => cursorGlow.style.opacity = '1');
+
+  // Click Ripple Effect
+  document.addEventListener('mousedown', (e) => {
+    if (document.body.classList.contains('perf-mode')) return;
+    const ripple = document.createElement('div');
+    ripple.className = 'click-ripple';
+    ripple.style.left = e.clientX + 'px';
+    ripple.style.top = e.clientY + 'px';
+    document.body.appendChild(ripple);
+    
+    // Remove after animation (0.6s)
+    setTimeout(() => {
+      ripple.remove();
+    }, 600);
+  });
+});
+
+// ── PWA Service Worker ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

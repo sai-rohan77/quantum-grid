@@ -1,0 +1,27 @@
+{
+  "name": "Quantum Grid",
+  "short_name": "QuantumGrid",
+  "description": "Futuristic AI-powered strategy game with multiplayer, power cards, and global leaderboard",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#06070e",
+  "theme_color": "#00f5d4",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚛</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "entertainment"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Play vs AI",
+      "url": "./index.html",
+      "description": "Start a new game against AI"
+    }
+  ]
+}
